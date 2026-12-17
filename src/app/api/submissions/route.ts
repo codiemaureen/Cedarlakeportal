@@ -39,6 +39,12 @@ export async function POST(request:Request){
  catch{return fail('Invalid request.');}
  if(!valid(payload))return fail('Please review the form fields.');
  const data=payload;
+ const jobId=(payload as SubmissionPayload & {jobId?:string}).jobId;
+ if(jobId){
+  if(data.type!=='vpo'||typeof jobId!=='string'||!/^[a-f0-9-]{36}$/i.test(jobId))return fail('Invalid VPO job reference.',400);
+  const {data:assignedJob}=await supabase.from('jobs').select('id').eq('id',jobId).maybeSingle();
+  if(!assignedJob)return fail('This job is not assigned to your account.',403);
+ }
  if(data.type==='po'&&profile.role!=='admin')return fail('Only the office can create purchase orders. Use the assigned job checklist.',403);
  const imported=Boolean(data.builderPoNumber);
  if(imported){
@@ -54,7 +60,7 @@ export async function POST(request:Request){
  const builderSum=data.lines.filter(l=>!l.additional).reduce((t,l)=>t+Math.round(l.quantity*l.unitPrice*100),0)/100;
  const sum=imported?(data.builderAuthorizedTotal??builderSum):data.lines.reduce((t,l)=>t+Math.round(l.quantity*l.unitPrice*100),0)/100;
  const {error:insertError}=await admin.from('submissions').insert({
-  id,employee_id:user.id,form_type:data.type,project_name:data.project,address:data.address,lot:data.lot,
+  id,job_id:jobId||null,employee_id:user.id,form_type:data.type,project_name:data.project,address:data.address,lot:data.lot,
   superintendent:data.superintendent,superintendent_phone:data.superPhone,notes:data.notes,items:data.lines,
   total:sum,email_status:'processing',
   builder_po_number:data.builderPoNumber||null,builder_name:data.builderName||null,
