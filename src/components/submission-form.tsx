@@ -3,10 +3,10 @@ import {useState,type FormEvent} from 'react';
 import Link from 'next/link';
 type Line={description:string;quantity:string;unit:string;unitPrice:string};
 const newLine=():Line=>({description:'',quantity:'1',unit:'LS',unitPrice:''});
-export function SubmissionForm({type}:{type:'po'|'vpo'}){
- const [project,setProject]=useState('');const [address,setAddress]=useState('');const [lot,setLot]=useState('');
- const [superintendent,setSuperintendent]=useState('');const [superPhone,setSuperPhone]=useState('');const [notes,setNotes]=useState('');
- const [lines,setLines]=useState<Line[]>([newLine()]);const [review,setReview]=useState(false);const [busy,setBusy]=useState(false);
+export function SubmissionForm({type,initial,jobId}:{type:'po'|'vpo';initial?:{project:string;address:string;lot:string;superintendent:string;superPhone:string;lines:Line[]};jobId?:string}){
+ const [project,setProject]=useState(initial?.project||'');const [address,setAddress]=useState(initial?.address||'');const [lot,setLot]=useState(initial?.lot||'');
+ const [superintendent,setSuperintendent]=useState(initial?.superintendent||'');const [superPhone,setSuperPhone]=useState(initial?.superPhone||'');const [notes,setNotes]=useState('');
+ const [lines,setLines]=useState<Line[]>(initial?.lines.length?initial.lines:[newLine()]);const [review,setReview]=useState(false);const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');const [completed,setCompleted]=useState<{id:string;emailed:boolean;error?:string}|null>(null);
  function update(i:number,k:keyof Line,v:string){setLines(old=>old.map((r,n)=>n===i?{...r,[k]:v}:r));}
  const total=lines.reduce((s,r)=>s+(Number(r.quantity)||0)*(Number(r.unitPrice)||0),0);
@@ -14,7 +14,7 @@ export function SubmissionForm({type}:{type:'po'|'vpo'}){
  async function submit(){
   setBusy(true);setError('');
   try{
-   const response=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,project:project.trim(),address,lot,superintendent,superPhone,notes,lines:lines.map(l=>({...l,quantity:Number(l.quantity),unitPrice:Number(l.unitPrice)}))})});
+   const response=await fetch('/api/submissions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,jobId,project:project.trim(),address,lot,superintendent,superPhone,notes,lines:lines.map(l=>({...l,quantity:Number(l.quantity),unitPrice:Number(l.unitPrice)}))})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||'Unable to submit');
    setCompleted({id:data.id,emailed:data.emailed,error:data.emailError});
   }catch(e){setError(e instanceof Error?e.message:'Submission failed.');}finally{setBusy(false);}
