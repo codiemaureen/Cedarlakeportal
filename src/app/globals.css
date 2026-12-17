@@ -1,1 +1,19 @@
 :root{font-family:Arial,Helvetica,sans-serif;color:#182623;background:#f4f7f5}*{box-sizing:border-box}body{margin:0}main{max-width:980px;margin:40px auto;padding:0 20px}.brand{font-size:12px;letter-spacing:2px;font-weight:800;color:#3d6959}h1{font-size:clamp(28px,5vw,40px);margin:12px 0}h2{font-size:20px}p{line-height:1.55;color:#596963}a{color:#246b52}button{cursor:pointer;background:#225f4c;color:white;border:0;border-radius:10px;padding:13px 20px;font:inherit;font-weight:700}button:disabled{opacity:.6;cursor:wait}.panel,.card{background:white;padding:28px;border-radius:18px;border:1px solid #dce7e0;box-shadow:0 7px 25px #1a47300a}.panel form{display:grid;gap:10px;margin-top:24px}label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}input,textarea{width:100%;padding:13px;border:1px solid #bccdc4;border-radius:10px;font:inherit;margin-bottom:12px;background:white}textarea{resize:vertical}.full{width:100%;margin-top:8px}.alert{padding:12px;background:#fff1f0;color:#9c241a;border-radius:8px}.muted{color:#75847c;font-size:13px}.topline{display:flex;align-items:center;justify-content:space-between;gap:16px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:28px}.card h2{margin-top:0;font-size:19px}.tile{text-decoration:none;color:inherit;display:block}.tile:hover{border-color:#225f4c}.tile strong{color:#225f4c}.two-col,.three-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.three-col{grid-template-columns:repeat(3,minmax(0,1fr))}.line-editor{padding:16px;background:#f7f9f7;border:1px solid #dce7e0;border-radius:12px;margin-bottom:12px}.secondary{background:#e5eeea;color:#225f4c}.text-button{background:transparent;color:#a13b24;padding:6px}.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:20px}.review-list>div,.history-item{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid #e1e8e4}.review-list span{font-size:13px;color:#596963}.history-item{padding:18px}.history{display:grid;gap:12px}@media(max-width:600px){main{margin:25px auto}.panel,.card{padding:18px}.three-col{gap:8px}.review-list>div{display:block}.history-item{display:block}.actions button{width:100%}}
+
+/* Imported builder PO checklist */
+.import-upload{padding:12px 0 18px;border-bottom:1px solid #dce7e0}
+.import-upload input{background:#f7faf8}
+.import-summary{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.import-summary>*{background:#ebf3ee;border-radius:8px;padding:9px;font-size:13px}
+.import-checklist{display:grid;gap:8px}
+.import-item{border:1px solid #dce7e0;border-radius:12px;padding:14px}
+.check-row{display:flex;align-items:flex-start;gap:12px;font-weight:400;cursor:pointer;margin:0}
+.check-row input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:#225f4c;margin:0}
+.check-row span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.check-row small{display:block;color:#64756e;font-size:12px;margin-top:5px}
+.import-item:has(.check-row input:checked){background:#eff8f2}
+.import-item details{margin:10px 0 0 36px}
+.import-item summary{color:#225f4c;cursor:pointer;font-size:13px}
+.import-item details label{margin-top:12px}
+.import-totals{border-top:1px solid #dce7e0;margin-top:18px;padding-top:10px}
+@media(max-width:600px){.import-item{padding:12px}.import-item details{margin-left:0}}
