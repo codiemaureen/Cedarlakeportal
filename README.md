@@ -50,3 +50,37 @@ Mobile-first, installable Next.js employee app for Cedar Lake Carpentry.
 5. Verify Resend delivery and confirm failure handling.
 
 Known limitations: imported PDFs without searchable text require manual entry; no bulk imports, no offline checklists, no automatic scan OCR, no automatic VPO creation for extras, no staged-import cleanup or email retry worker. Do not upload contracts from other builders expecting accurate extraction until an adapter has been tested.
+
+
+## Job-focused workflow (admin and crew)
+
+Admin-only:
+1. Navigate to `/admin`, open **Import builder PO** to review and publish the builder document as a reusable job.
+2. Assign employees to the job from `/admin`. Employee accounts cannot upload or publish builder POs.
+3. Optionally connect Google Calendar via the read-only iCal feed below, then link each calendar event to its job from `/schedule`.
+
+Crew:
+1. Open **My Assigned Jobs** at `/jobs`.
+2. Check or uncheck the builder's original scope items; changes persist across sessions.
+3. Record **Work missing from the builder PO**, without changing builder-approved pricing.
+4. Use **New VPO for this lot** to pre-fill the subdivision, lot, project address, superintendent and missing-work descriptions.
+5. Use **Submit checklist** at end of day to save a printable completed-PO PDF and email the office.
+
+### Google Calendar (read-only, no ChatGPT connector needed)
+
+To use your **existing** private work calendar, from Google Calendar on desktop:
+
+1. Open **Settings and sharing** for the work calendar → **Integrate calendar**.
+2. Copy **Secret address in iCal format** (NOT public iCal link).
+3. In Netlify project environment variables, add `GOOGLE_CALENDAR_ICS_URL` (secret, server/function scope).
+4. Redeploy and open `/schedule` as an admin; link schedule events to imported jobs. Assigned crew can see their linked events.
+
+**Never paste the secret iCal URL into source code, GitHub, or public chat.** Anyone holding it can read events. This feed is read-only and currently caches for five minutes. Only linked assigned-job events are shown to employees. This is a first pass: recurring meeting expansion and automatic matching by lot are not implemented. If you can't access a secret iCal link, a Google Calendar API integration with OAuth/service-account delegation is the future alternative.
+
+### Database setup
+
+The additive `supabase/phase4_jobs_calendar.sql` defines jobs, builder PO line items, assignments, checkmarks, and additional work; it also links VPO submissions back to the job. Already applied to the connected Cedar Lake Forms Supabase project.
+
+**Before rollout:** run a successful build on Netlify; import the Robertson sample and confirm every line, validate user-role restrictions, assign a test employee and check cross-account visibility, verify source PDF and completed PDF download, test VPO prefill and Resend delivery. The feature is a DRAFT until those checks pass.
+
+Known limitations: no offline checklist cache, automatic VPO approval or pricing, automated duplicate-prevention for repeat submissions, daily retry queue, or recurrence expansion in Google Calendar. Password recovery remains a separate feature.
