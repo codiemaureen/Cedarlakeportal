@@ -1,13 +1,15 @@
 'use client';
 import Link from 'next/link';
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
 import {createClient} from '@/lib/supabase/client';
 export default function ResetPassword(){
- const router=useRouter();const [ready,setReady]=useState(false);const [busy,setBusy]=useState(false);
+ const router=useRouter();const initialized=useRef(false);const [ready,setReady]=useState(false);const [busy,setBusy]=useState(false);
  const [password,setPassword]=useState('');const [repeat,setRepeat]=useState('');const [error,setError]=useState('');
  useEffect(()=>{
-  let cancelled=false;
+  // React Strict Mode can run effects twice in development: a recovery code can only be used once.
+  if(initialized.current)return;
+  initialized.current=true;
   const supabase=createClient();
   async function verify(){
    try{
@@ -15,19 +17,35 @@ export default function ResetPassword(){
     const hash=new URLSearchParams(url.hash.slice(1));
     const code=url.searchParams.get('code');
     const tokenHash=url.searchParams.get('token_hash');
-    const accessToken=hash.get('access_token'),refreshToken=hash.get('refresh_token');
-    if(url.searchParams.get('error')||hash.get('error'))throw new Error('This reset link is invalid or expired.');
-    if(code){const {error}=await supabase.auth.exchangeCodeForSession(code);if(error)throw error;}
-    else if(tokenHash){const {error}=await supabase.auth.verifyOtp({token_hash:tokenHash,type:'recovery'});if(error)throw error;}
-    else if(accessToken&&refreshToken){const {error}=await supabase.auth.setSession({access_token:accessToken,refresh_token:refreshToken});if(error)throw error;}
+    const accessToken=hash.get('access_token');
+    const refreshToken=hash.get('refresh_token');
+    if(url.searchParams.get('error')||hash.get('error'))throw new Error('Recovery link rejected');
+    // createBrowserClient may already have exchanged the PKCE code during initialization.
+    // Allow it to finish before attempting an exchange ourselves.
+    let {data:{session}}=await supabase.auth.getSession();
+    if(!session && code){
+      const {data,error}=await supabase.auth.exchangeCodeForSession(code);
+      if(error)throw error;
+      session=data.session;
+    }else if(!session && tokenHash){
+      const {data,error}=await supabase.auth.verifyOtp({token_hash:tokenHash,type:'recovery'});
+      if(error)throw error;
+      session=data.session;
+    }else if(!session && accessToken && refreshToken){
+      const {data,error}=await supabase.auth.setSession({access_token:accessToken,refresh_token:refreshToken});
+      if(error)throw error;
+      session=data.session;
+    }
+    if(!session)throw new Error('Missing recovery session');
     const {data:{user},error}=await supabase.auth.getUser();
-    if(error||!user)throw new Error('This link is no longer valid. Request another password reset.');
-    // Remove one-time credentials from the address bar.
+    if(error||!user)throw new Error('No verified user');
     window.history.replaceState({},'',url.pathname);
-    if(!cancelled)setReady(true);
-   }catch{if(!cancelled)setError('The password reset link is invalid or expired. Please request a new link.');}
+    setReady(true);
+   }catch{
+    setError('The recovery link could not be verified. Request a fresh link and open it in the same browser where you requested it.');
+   }
   }
-  void verify();return()=>{cancelled=true;};
+  void verify();
  },[]);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setError('');if(password.length<12){setError('Use a password of at least 12 characters.');return;}
