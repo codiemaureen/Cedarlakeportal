@@ -8,8 +8,8 @@ export async function POST(request:Request){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return NextResponse.json({error:'Please sign in.'},{status:401});
- const {data:profile}=await supabase.from('profiles').select('active').eq('id',user.id).maybeSingle();
- if(!profile?.active)return NextResponse.json({error:'Your employee account is inactive.'},{status:403});
+ const {data:profile}=await supabase.from('profiles').select('active,role').eq('id',user.id).maybeSingle();
+ if(!profile?.active||profile.role!=='admin')return NextResponse.json({error:'Only an administrator can import builder POs.'},{status:403});
  if(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL)
   return NextResponse.json({error:'Office setup is incomplete. Contact your administrator.'},{status:503});
  let form:FormData;try{form=await request.formData();}catch{return NextResponse.json({error:'Invalid upload.'},{status:400});}
