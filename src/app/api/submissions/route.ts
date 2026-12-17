@@ -11,7 +11,7 @@ function valid(value:unknown):value is SubmissionPayload{
  const optional=(key:string,max:number)=>v[key]===undefined||str(key,max);
  const metadata=['builderPoNumber','builderName','builderOrderDate','modelElevation','completionDate','purchasingAgent','terms','sourcePath'] as const;
  if(metadata.some(k=>!optional(k,k==='sourcePath'?160:160)))return false;
- if(v.builderAuthorizedTotal!==undefined&&(!Number.isFinite(v.builderAuthorizedTotal)||typeof v.builderAuthorizedTotal!=='number'||v.builderAuthorizedTotal<0||v.builderAuthorizedTotal>100000000))return false;
+ if(v.builderAuthorizedTotal!==undefined&&(typeof v.builderAuthorizedTotal!=='number'||!Number.isFinite(v.builderAuthorizedTotal)||v.builderAuthorizedTotal<0||v.builderAuthorizedTotal>100000000))return false;
  return (v.type==='po'||v.type==='vpo')&&str('project',160,true)&&str('address',240)&&str('lot',80)&&str('superintendent',120)&&str('superPhone',50)&&str('notes',1000)
   &&Array.isArray(v.lines)&&v.lines.length>0&&v.lines.length<=100
   &&v.lines.every((row:unknown)=>{
@@ -41,7 +41,7 @@ export async function POST(request:Request){
  const data=payload;
  const imported=Boolean(data.builderPoNumber);
  if(imported){
-  if(data.type!=='po'||!data.sourcePath||!new RegExp('^source/'+user.id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/[0-9a-f-]{36}\\.pdf$','i').test(data.sourcePath))
+  if(data.type!=='po'||!data.sourcePath||!data.sourcePath.startsWith('source/'+user.id+'/')||!/^source\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.pdf$/i.test(data.sourcePath))
    return fail('The original builder PDF is missing or does not belong to this user.',403);
  }
  const admin=createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
