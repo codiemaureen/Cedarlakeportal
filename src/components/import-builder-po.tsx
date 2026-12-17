@@ -12,8 +12,7 @@ export function ImportBuilderPo(){
  const [completionDate,setCompletionDate]=useState('');
  const [notes,setNotes]=useState('');
  const [review,setReview]=useState(false);
- async function upload(e:ChangeEvent<HTMLInputElement>){
-  const file=e.target.files?.[0];if(!file)return;
+ async function uploadFile(file:File){
   setLoading(true);setError('');setImported(null);setExtras([]);setReview(false);
   try{
    const body=new FormData();body.append('file',file);
@@ -65,7 +64,7 @@ export function ImportBuilderPo(){
  const builderTotal=imported?.lines.reduce((s,l)=>s+Math.round(l.quantity*l.unitPrice*100),0)||0;
  const extraTotal=extras.reduce((s,l)=>s+Math.round(l.quantity*l.unitPrice*100),0)/100;
  return <div className="panel">
-  <div className="import-upload"><label htmlFor="builderPdf">Upload builder PO (PDF)</label><input id="builderPdf" type="file" accept="application/pdf,.pdf" disabled={loading||sending} onChange={upload}/><p className="muted">For text-based Robertson Brothers / Newstar POs, up to 8 MB and 15 pages. Other builder formats and scans may need manual entry.</p></div>
+  <div className="import-upload" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const file=e.dataTransfer.files?.[0];if(file&&!loading&&!sending)void uploadFile(file);}}><label htmlFor="builderPdf">Upload builder PO (PDF) — choose a file or drag it here</label><input id="builderPdf" type="file" accept="application/pdf,.pdf" disabled={loading||sending} onChange={(e:ChangeEvent<HTMLInputElement>)=>{const file=e.target.files?.[0];if(file)void uploadFile(file);}}/><p className="muted">For text-based Robertson Brothers / Newstar POs, up to 8 MB and 15 pages. Other builder formats and scans may need manual entry.</p></div>
   {loading&&<p role="status">Reading PO and extracting line items…</p>}
   {error&&<p className="alert" role="alert">{error}</p>}
   {imported&&<>
