@@ -20,7 +20,7 @@ export async function POST(request:Request){
  if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')
   return NextResponse.json({error:'This is not a valid PDF.'},{status:400});
  try{
-  const pdf=await getDocumentProxy(bytes.slice(),{maxImageSize:16_777_216,isEvalSupported:false});
+  const pdf=await getDocumentProxy(bytes.slice(),{maxImageSize:16_777_216});
   let parsed;
   try{
    if(pdf.numPages>15) return NextResponse.json({error:'PO is too long (15-page limit).'},{status:400});
