@@ -79,8 +79,8 @@ using (
 );
 create policy "Admin or assigned crew can view scope" on public.job_scope_items for select to authenticated
 using(exists(select 1 from public.jobs j where j.id=job_scope_items.job_id));
-create policy "Admin or assigned crew can view assignments" on public.job_assignments for select to authenticated
-using(exists(select 1 from public.jobs j where j.id=job_assignments.job_id));
+create policy "Admin or employee can view own assignments" on public.job_assignments for select to authenticated
+using(employee_id=(select auth.uid()) or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.active=true and p.role='admin'));
 create policy "Admin or assigned crew can view checks" on public.job_completion_checks for select to authenticated
 using(exists(select 1 from public.jobs j where j.id=job_completion_checks.job_id));
 create policy "Admin or assigned crew can view additional work" on public.job_additional_work for select to authenticated
