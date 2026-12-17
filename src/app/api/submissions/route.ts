@@ -30,7 +30,7 @@ export async function POST(request:Request){
  const supabase=await createClient();
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError||!user)return fail('Please sign in again.',401);
- const {data:profile,error:profileError}=await supabase.from('profiles').select('full_name,active').eq('id',user.id).single();
+ const {data:profile,error:profileError}=await supabase.from('profiles').select('full_name,active,role').eq('id',user.id).single();
  if(profileError||!profile?.active)return fail('Your employee account is not active.',403);
  const required=['NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','RESEND_API_KEY','FORMS_FROM_EMAIL','FORMS_TO_EMAIL'] as const;
  if(required.some(k=>!process.env[k]))return fail('The office must finish configuring PDF email delivery.',503);
@@ -39,6 +39,7 @@ export async function POST(request:Request){
  catch{return fail('Invalid request.');}
  if(!valid(payload))return fail('Please review the form fields.');
  const data=payload;
+ if(data.type==='po'&&profile.role!=='admin')return fail('Only the office can create purchase orders. Use the assigned job checklist.',403);
  const imported=Boolean(data.builderPoNumber);
  if(imported){
   if(data.type!=='po'||!data.sourcePath||!data.sourcePath.startsWith('source/'+user.id+'/')||!/^source\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.pdf$/i.test(data.sourcePath))
