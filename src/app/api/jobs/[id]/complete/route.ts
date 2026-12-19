@@ -26,7 +26,7 @@ export async function POST(_request:Request,{params}:{params:Promise<{id:string}
  ]);
  if(scopeError||checksError||extraError||returnError||!items?.length)return fail('Could not load the builder checklist.',500);
  const checked=new Set((checks||[]).map(x=>x.scope_item_id));
- const reasonLabels:Record<string,string>={materials_missing:'Materials missing',area_not_ready:'Work area not ready',other:'Other'};
+ const reasonLabels:Record<string,string>={materials_missing:'Materials missing',area_not_ready:'Work area not ready',shoe_hardware:'Shoe & Hardware',other:'Other'};
  const pending=items.filter(i=>!checked.has(i.id));
  const reasons=new Map((returnItems||[]).map(item=>[item.scope_item_id,item]));
  const returnSummary=pending.map(item=>{
