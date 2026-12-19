@@ -42,20 +42,23 @@ function textAt(page:PDFPage,font:PDFFont,value:unknown,x:number,top:number,widt
  lines.forEach((line,index)=>page.drawText(line,{x,y:baseline-index*current*1.12,size:current,font,color:rgb(.11,.15,.13)}));
 }
 function notesPage(pdf:PDFDocument,font:PDFFont,bold:PDFFont,job:CLCJob,notes:string,additional:CLCOutputOptions['additionalWork']){
- const page=pdf.addPage([612,792]);let y=740;
- page.drawText('CEDAR LAKE CARPENTRY, INC.',{x:34,y,size:13,font:bold});
- y-=30;
- page.drawText('PO # '+safe(job.builder_po_number)+'  |  '+safe(job.subdivision).slice(0,50)+'  | Lot '+safe(job.lot),{x:34,y,size:9,font});
- y-=25;
- page.drawText('INSTRUCTIONS / UNFINISHED WORK / RETURN VISIT NOTES',{x:34,y,size:11,font:bold});y-=22;
+ let page:PDFPage;let y=0;
+ function startPage(){
+  page=pdf.addPage([612,792]);y=740;
+  page.drawText('CEDAR LAKE CARPENTRY, INC.',{x:34,y,size:13,font:bold});y-=30;
+  page.drawText('PO # '+safe(job.builder_po_number)+'  |  '+safe(job.subdivision).slice(0,50)+'  | Lot '+safe(job.lot),{x:34,y,size:9,font});y-=25;
+  page.drawText('INSTRUCTIONS / UNFINISHED WORK / RETURN VISIT NOTES',{x:34,y,size:11,font:bold});y-=22;
+ }
+ startPage();
  const write=(value:string,sz=9)=>{
   for(const line of wrap(value,font,sz,536)){
-   if(y<65)throw new Error('Notes exceed the available continuation page.');
+   if(y<65)startPage();
    page.drawText(line,{x:38,y,size:sz,font});y-=sz+5;
   }
  };
  if(notes)write(notes);
  if(additional?.length){
+  if(y<110)startPage();
   y-=16;page.drawText('ADDITIONAL WORK - NOT ON BUILDER PO',{x:34,y,size:11,font:bold});y-=20;
   for(const line of additional)write(safe(line.description)+' | Qty '+line.quantity+' '+safe(line.unit)+' | Unit $'+amount(line.unitPrice));
   y-=8;write('Additional work requires separate authorization and is not included in builder authorized total.',8);
