@@ -153,7 +153,8 @@ export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId
   <label className="check-row"><input type="checkbox" checked={done.includes(l.id)} disabled={submitting||bulkSaving} onChange={e=>toggle(l.id,e.target.checked)}/>
    <span><strong>{l.builder_line_number}</strong> — {l.description}{unsavedIds.includes(l.id)&&<small style={{color:"#a13b24"}}>Not saved — retry required</small>}<small>Quantity: {l.quantity} {l.unit} · Amount: ${Number(l.amount).toFixed(2)}</small></span>
   </label>
-  {!done.includes(l.id)&&<div className="unfinished-editor">
+  {!done.includes(l.id)&&<details className="unfinished-editor">
+   <summary>{returns[l.id]?.saved?'Unfinished: '+(reasonLabels[returns[l.id].reason]||'Other'):'Report reason if unfinished'}</summary>
    <label htmlFor={'reason-'+l.id}>If unfinished, why?</label>
    <select id={'reason-'+l.id} value={returns[l.id]?.reason||''} onChange={e=>updateReason(l.id,'reason',e.target.value)}>
     <option value="">Select a reason (optional)</option>
@@ -164,7 +165,7 @@ export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId
     <textarea id={'reason-notes-'+l.id} maxLength={500} rows={2} value={returns[l.id]?.notes||''} onChange={e=>updateReason(l.id,'notes',e.target.value)} placeholder="What's needed before the crew can finish?"/>
     <button type="button" className="secondary" disabled={reasonSaving!==null||bulkSaving||returns[l.id]?.saved} onClick={()=>void saveReason(l.id)}>{reasonSaving===l.id?'Saving…':returns[l.id]?.saved?'Reason saved':'Save reason'}</button>
    </>}
-  </div>}
+  </details>}
   </div>)}</div>
  {reasonMessage&&<p role="status" className="muted">{reasonMessage}</p>}
  <h2>Work missing from the builder PO</h2><p className="muted">Add extra work here, then create a VPO for the same lot if needed.</p>
