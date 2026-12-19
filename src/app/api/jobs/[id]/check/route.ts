@@ -21,5 +21,9 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  const admin=adminClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  const operation=body.checked?admin.from('job_completion_checks').upsert({job_id:id,scope_item_id:body.scopeItemId,checked_by:user.id,checked_at:new Date().toISOString()}, {onConflict:'job_id,scope_item_id'}):admin.from('job_completion_checks').delete().eq('job_id',id).eq('scope_item_id',body.scopeItemId);
  const {error}=await operation;if(error)return NextResponse.json({error:'Unable to save checkmark.'},{status:500});
+ if(body.checked){
+  const {error:clearError}=await admin.from('job_return_items').delete().eq('job_id',id).eq('scope_item_id',body.scopeItemId);
+  if(clearError)return NextResponse.json({error:'Work completed, but return-visit list could not be updated.'},{status:500});
+ }
  return NextResponse.json({ok:true});
 }
