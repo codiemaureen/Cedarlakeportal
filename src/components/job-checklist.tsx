@@ -3,7 +3,7 @@ import {useRef,useState} from 'react';
 type Line={id:string;builder_line_number:string;description:string;quantity:number;unit:string;unit_price:number;amount:number};
 type Additional={id:string;description:string;quantity:number;unit:string;estimated_unit_price:number|null};
 type ReturnItem={scope_item_id:string;reason:string;notes:string};
-const reasonLabels:Record<string,string>={materials_missing:'Materials not on site',area_not_ready:'Work area not ready',other:'Other reason'};
+const reasonLabels:Record<string,string>={materials_missing:'Materials not on site',area_not_ready:'Work area not ready',shoe_hardware:'Shoe & Hardware',other:'Other reason'};
 export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId:string;lines:Line[];checked:string[];additional:Additional[];returnItems:ReturnItem[]}){
  const [done,setDone]=useState(checked),[error,setError]=useState('');
  const [savingIds,setSavingIds]=useState<string[]>([]);
