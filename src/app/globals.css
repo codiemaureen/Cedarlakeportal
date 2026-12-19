@@ -24,3 +24,12 @@
 .unfinished-editor textarea{margin-bottom:10px}
 .unfinished-editor button{min-height:42px}
 @media(max-width:600px){.unfinished-editor{margin-left:0}}
+
+/* Priority link to unfinished work in the office dashboard. */
+.return-visits-card{display:block;margin:18px 0;border:2px solid #bd9259;background:#fffaf1}
+.return-visits-card:hover{border-color:#96703e}
+.return-visits-card h2{margin-bottom:4px}
+.return-visits-card p{margin-top:5px}
+.return-count{flex:none;text-align:center;color:#704f27;font-size:30px;font-weight:800;line-height:1.1}
+.return-count small{display:block;font-size:11px;font-weight:600;white-space:nowrap}
+@media(max-width:600px){.return-count{font-size:24px}.return-count small{font-size:10px}}
