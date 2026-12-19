@@ -42,8 +42,16 @@ export async function POST(request:Request){
  const jobId=(payload as SubmissionPayload & {jobId?:string}).jobId;
  if(jobId){
   if(data.type!=='vpo'||typeof jobId!=='string'||!/^[a-f0-9-]{36}$/i.test(jobId))return fail('Invalid VPO job reference.',400);
-  const {data:assignedJob}=await supabase.from('jobs').select('id').eq('id',jobId).maybeSingle();
+  const {data:assignedJob}=await supabase.from('jobs')
+   .select('id,subdivision,project_address,lot,superintendent,superintendent_phone')
+   .eq('id',jobId).maybeSingle();
   if(!assignedJob)return fail('This job is not assigned to your account.',403);
+  // The builder job is the authoritative source for the VPO's lot and subdivision.
+  // Reject stale or modified job references rather than submitting for the wrong lot.
+  if(data.project!==assignedJob.subdivision||data.lot!==assignedJob.lot||
+   data.address!==assignedJob.project_address||data.superintendent!==assignedJob.superintendent||
+   data.superPhone!==assignedJob.superintendent_phone)
+   return fail('This job information has changed. Reopen the VPO from the job checklist to refresh its lot details.',409);
  }
  if(data.type==='po'&&profile.role!=='admin')return fail('Only the office can create purchase orders. Use the assigned job checklist.',403);
  const imported=Boolean(data.builderPoNumber);
