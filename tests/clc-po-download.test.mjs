@@ -23,6 +23,6 @@ test('CLC PO download keeps the two-page design and removes Acrobat widgets safe
  const pdf=await PDFDocument.load(result);
  assert.equal(pdf.getPageCount(),3);
  assert.equal(pdf.catalog.get(PDFName.of('AcroForm')),undefined);
- assert.equal(pdf.getPages()[0].node.get(PDFName.of('Annots')),undefined);
+ assert.equal(pdf.getPages()[0].node.Annots().size(),0);
  assert.ok(result.length>500);
 });
