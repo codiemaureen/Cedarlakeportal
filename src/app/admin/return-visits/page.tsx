@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import {createClient as adminClient} from '@supabase/supabase-js';
 export const dynamic='force-dynamic';
-const reasons:Record<string,string>={materials_missing:'Materials missing',area_not_ready:'Area not ready',other:'Other'};
+const reasons:Record<string,string>={materials_missing:'Materials missing',area_not_ready:'Area not ready',shoe_hardware:'Shoe & Hardware',other:'Other'};
 export default async function ReturnVisits(){
  const db=await createClient();const {data:{user}}=await db.auth.getUser();if(!user)redirect('/login');
  const {data:profile}=await db.from('profiles').select('role,active').eq('id',user.id).maybeSingle();
