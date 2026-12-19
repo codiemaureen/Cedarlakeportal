@@ -1,0 +1,24 @@
+name: Builder PO import validation
+on:
+  push:
+    branches:
+      - feature/builder-po-import
+  pull_request:
+    branches:
+      - feature/mobile-po-vpo-mvp
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: node --experimental-strip-types --test tests/builder-po-parser.test.mjs tests/clc-po-download.test.mjs
+      - run: npm run typecheck
+      - run: npm run build
