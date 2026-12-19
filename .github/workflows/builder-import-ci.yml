@@ -19,5 +19,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - run: node --experimental-strip-types --test tests/builder-po-parser.test.mjs
       - run: npm run typecheck
       - run: npm run build
