@@ -8,7 +8,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  if(!user)return NextResponse.json({error:'Sign in required'},{status:401});
  let body:{scopeItemId:string;reason:string;notes:string};
  try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request'},{status:400});}
- if(!uuid.test(body.scopeItemId||'')||!['materials_missing','area_not_ready','other'].includes(body.reason)||typeof body.notes!=='string'||body.notes.length>500)
+ if(!uuid.test(body.scopeItemId||'')||!['materials_missing','area_not_ready','shoe_hardware','other'].includes(body.reason)||typeof body.notes!=='string'||body.notes.length>500)
   return NextResponse.json({error:'Choose a valid reason (notes up to 500 characters).'},{status:400});
  const [{data:p},{data:job},{data:item},{data:check}]=await Promise.all([
   db.from('profiles').select('active').eq('id',user.id).maybeSingle(),
