@@ -8,5 +8,5 @@ export default async function BuilderImport(){
  if(!user)redirect('/login');
  const {data:profile}=await db.from('profiles').select('active,role').eq('id',user.id).maybeSingle();
  if(!profile?.active||profile.role!=='admin')redirect('/dashboard');
- return <main><Link href="/dashboard">← Dashboard</Link><div className="brand" style={{marginTop:24}}>CEDAR LAKE CARPENTRY</div><h1>Admin · Import Builder PO</h1><p>Upload a Robertson Brothers PO and review the prefilled checklist before submitting it to the office.</p><AdminImportPo/></main>;
+ return <main><Link href="/dashboard">← Dashboard</Link><div className="brand" style={{marginTop:24}}>CEDAR LAKE CARPENTRY</div><h1>Admin · Import Builder PO</h1><p>Select the builder, then upload its PO to create a job with the correct builder-specific field mapping.</p><AdminImportPo/></main>;
 }
