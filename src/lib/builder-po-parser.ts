@@ -37,14 +37,24 @@ export function parseRobertsonPo(pages:PositionedText[][]):BuilderPo{
  const topRows=rows(first).map(row=>row.map(i=>clean(i.str)).join(' '));
  const all=pages.flat();
  const labels=topRows.join('\n');
+ // Robertson's printed value begins a few points LEFT of the "Project / Lot:"
+ // heading. Use the first non-label row immediately beneath that heading.
  const projectMarker=first.find(i=>/Project\s*\/\s*Lot\s*:/i.test(i.str));
- const project=projectMarker?clean(first.filter(i=>i.x>projectMarker.x-5&&i.y<projectMarker.y&&i.y>=projectMarker.y-22).sort((a,b)=>b.y-a.y||a.x-b.x)[0]?.str||''):'';
- const rightHeader=projectMarker?first.filter(i=>i.x>290&&i.y<projectMarker.y&&i.y>=projectMarker.y-100):[];
+ const rightHeader=projectMarker?first.filter(i=>i.x>=projectMarker.x-25&&i.y<projectMarker.y-4&&i.y>=projectMarker.y-105):[];
+ const projectCandidates=rightHeader
+  .filter(i=>i.y>=projectMarker!.y-38&&!/^(?:Lot\s*:|Attention\s*:|Ph\s*:|Email\s*:)/i.test(clean(i.str)))
+  .sort((a,b)=>b.y-a.y||a.x-b.x);
+ const project=clean(projectCandidates[0]?.str||'');
  const street=rightHeader.find(i=>/^\d+\s+.*\b(?:St(?:reet)?|Ave(?:nue)?|Rd|Road|Blvd|Boulevard|Dr(?:ive)?|Lane|Ln|Ct|Court|Way|Place|Pl)\b/i.test(clean(i.str)));
  const city=rightHeader.find(i=>/\b[A-Z]{2}\s*\d{5}(?:-\d{4})?\b/.test(clean(i.str)));
  const poNumber=all.map(i=>clean(i.str)).find(s=>/^\d{3,5}(?:\.\d+)?-[A-Z]-\d{5,}$/.test(s))||'';
- const modelSpan=first.find(i=>/Model\/Elev\./i.test(i.str))?.str||'';
- const model=clean(modelSpan.match(/Model\/Elev\.:\s*(.*?)\s*Swing:/i)?.[1]||'');
+ // The model/elevation value may be in a different PDF text span from
+ // "Model/Elev.". Reassemble the entire horizontal scope-header row first.
+ const scopeHeader=rows(first)
+  .map(row=>row.map(i=>clean(i.str)).join(' '))
+  .find(line=>/Model\s*\/\s*Elev\.?\s*:/i.test(line))||'';
+ const model=clean(scopeHeader.match(/Model\s*\/\s*Elev\.?\s*:\s*(.*?)(?=\s*Swing\s*:|\s*Craft\s*:|$)/i)?.[1]||'')
+  .replace(/\s*\/\s*$/,'');
  const orderDate=labels.match(/Order Date:\s*(\d{2}\/\d{2}\/\d{4})/i)?.[1]||'';
  const builder=clean(first.filter(i=>i.x<180).sort((a,b)=>b.y-a.y)[0]?.str||'');
  const lot=clean(rightHeader.find(i=>/^Lot:\s*\d+/i.test(clean(i.str)))?.str.replace(/^Lot:\s*/i,'')||'');
