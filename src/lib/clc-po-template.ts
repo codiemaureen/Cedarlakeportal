@@ -42,7 +42,7 @@ function textAt(page:PDFPage,font:PDFFont,value:unknown,x:number,top:number,widt
  lines.forEach((line,index)=>page.drawText(line,{x,y:baseline-index*current*1.12,size:current,font,color:rgb(.11,.15,.13)}));
 }
 function notesPage(pdf:PDFDocument,font:PDFFont,bold:PDFFont,job:CLCJob,notes:string,additional:CLCOutputOptions['additionalWork']){
- let page:PDFPage;let y=0;
+ let page!:PDFPage;let y=0;
  function startPage(){
   page=pdf.addPage([612,792]);y=740;
   page.drawText('CEDAR LAKE CARPENTRY, INC.',{x:34,y,size:13,font:bold});y-=30;
