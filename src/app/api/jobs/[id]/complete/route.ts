@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {createClient as adminClient} from '@supabase/supabase-js';
-import {makePdf,type SubmissionPayload} from '@/lib/submission-pdf';
+import {renderCLCImportedPO} from '@/lib/clc-po-template';
 export const runtime='nodejs';
 const fail=(error:string,status=400)=>NextResponse.json({error},{status});
 export async function POST(_request:Request,{params}:{params:Promise<{id:string}>}){
@@ -35,13 +35,15 @@ export async function POST(_request:Request,{params}:{params:Promise<{id:string}
  }).join('\n');
  const lines=[...items.map(item=>({lineNumber:item.builder_line_number,description:item.description,quantity:Number(item.quantity),unit:item.unit,unitPrice:Number(item.unit_price),completed:checked.has(item.id),additional:false})),
   ...(extras||[]).map(item=>({lineNumber:'',description:item.description,quantity:Number(item.quantity),unit:item.unit,unitPrice:Number(item.estimated_unit_price)||0,completed:false,additional:true}))];
- const payload:SubmissionPayload={
+ const payload={
   type:'po',project:job.subdivision,address:job.project_address,lot:job.lot,superintendent:job.superintendent,superPhone:job.superintendent_phone,
   notes:'Crew-verified builder scope. Unchecked items are not marked complete. Additional work requires separate authorization.'+(pending.length?'\nUnfinished work / return visit:\n'+returnSummary:''),
   lines,builderPoNumber:job.builder_po_number,builderName:job.builder_name,builderOrderDate:job.builder_order_date,
   modelElevation:job.model_elevation,purchasingAgent:job.purchasing_agent,terms:job.terms,
   builderAuthorizedTotal:Number(job.authorized_total),sourcePath:job.original_pdf_path
  };
+ const {data:template,error:templateError}=await admin.storage.from('forms').download('templates/clc-purchase-order.pdf');
+ if(templateError||!template)return fail('The office must upload the Cedar Lake PO template in Job Management before crew submissions.',503);
  const submissionId=crypto.randomUUID();
  const {error:insertError}=await admin.from('submissions').insert({
   id:submissionId,job_id:id,employee_id:user.id,form_type:'po',project_name:payload.project,
@@ -54,8 +56,20 @@ export async function POST(_request:Request,{params}:{params:Promise<{id:string}
  if(insertError)return fail('Could not save the completed PO.',500);
  let pdfSaved=false;
  try{
-  const bytes=await makePdf(payload,submissionId,profile.full_name||user.email||'Crew Member');
-  const filename=`CLC-PO-${job.builder_po_number.replace(/[^A-Za-z0-9._-]/g,'_')}-${submissionId}.pdf`;
+  const bytes=await renderCLCImportedPO(await template.arrayBuffer(),{
+   builder_po_number:job.builder_po_number,subdivision:job.subdivision,lot:job.lot,project_address:job.project_address,
+   model_elevation:job.model_elevation,builder_order_date:job.builder_order_date,superintendent:job.superintendent,
+   purchasing_agent:job.purchasing_agent,terms:job.terms,authorized_total:Number(job.authorized_total)
+  },items.map(item=>({
+   builder_line_number:item.builder_line_number,description:item.description,quantity:Number(item.quantity),
+   unit:item.unit,unit_price:Number(item.unit_price),amount:Number(item.quantity)*Number(item.unit_price),
+   completed:checked.has(item.id)
+  })),{
+   completionDate:new Intl.DateTimeFormat('en-US',{timeZone:'America/Detroit',month:'2-digit',day:'2-digit',year:'numeric'}).format(new Date()),
+   notes:payload.notes,
+   additionalWork:(extras||[]).map(item=>({description:item.description,quantity:Number(item.quantity),unit:item.unit,unitPrice:Number(item.estimated_unit_price)||0}))
+  });
+  const filename=`CLC-Completed-PO-${job.builder_po_number.replace(/[^A-Za-z0-9._-]/g,'_')}-${submissionId}.pdf`;
   const objectPath=`${user.id}/${filename}`;
   const {error:storageError}=await admin.storage.from('forms').upload(objectPath,bytes,{contentType:'application/pdf',upsert:false});
   if(storageError)throw new Error('PDF storage failed.');
