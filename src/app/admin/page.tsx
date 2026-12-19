@@ -17,7 +17,7 @@ export default async function AdminDashboard(){
  ]);
  return <main><Link href="/dashboard">← Dashboard</Link><h1>Office · Job Management</h1>
  <p>Only administrators can import POs and assign crews. Crew members open the assigned job and check off the builder scope.</p>
- <p><Link href="/forms/import-po">+ Import builder PO</Link> · <Link href="/schedule">Crew schedule</Link></p>
+ <p><Link href="/forms/import-po">+ Import builder PO</Link> · <Link href="/schedule">Crew schedule</Link> · <Link href="/admin/return-visits">Return visits / incomplete work</Link></p>
  <div className="history">{(jobs||[]).map(j=><div className="card" key={j.id}>
   <div className="topline"><div><strong>{j.subdivision} — Lot {j.lot||'—'}</strong><p className="muted">PO {j.builder_po_number}{j.scheduled_start?' · '+new Date(j.scheduled_start).toLocaleDateString('en-US'):''}</p></div><Link href={'/jobs/'+j.id}>Open checklist</Link></div>
   <AdminAssignment jobId={j.id} employees={(employees||[]).map(e=>({id:e.id,name:e.full_name,role:e.role}))} assigned={(assignments||[]).filter(a=>a.job_id===j.id).map(a=>a.employee_id)}/>
