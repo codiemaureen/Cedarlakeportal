@@ -84,3 +84,6 @@ The additive `supabase/phase4_jobs_calendar.sql` defines jobs, builder PO line i
 **Before rollout:** run a successful build on Netlify; import the Robertson sample and confirm every line, validate user-role restrictions, assign a test employee and check cross-account visibility, verify source PDF and completed PDF download, test VPO prefill and Resend delivery. The feature is a DRAFT until those checks pass.
 
 Known limitations: no offline checklist cache, automatic VPO approval or pricing, automated duplicate-prevention for repeat submissions, daily retry queue, or recurrence expansion in Google Calendar. Password recovery remains a separate feature.
+
+### Builder-specific imports
+Choose the builder **before** uploading a PO. The selection determines the import adapter and the saved builder name. Robertson Brothers is currently supported (including documents issued by Clawson Schalm, LLC). Pulte Homes, Toll Brothers, and custom builders can be selected for identification, but their import control remains disabled until their PO layouts have been mapped using samples. The legal issuer in the PDF is not used as the builder name.
