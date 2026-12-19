@@ -18,18 +18,26 @@ export async function POST(_request:Request,{params}:{params:Promise<{id:string}
  const required=['NEXT_PUBLIC_SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','RESEND_API_KEY','FORMS_FROM_EMAIL','FORMS_TO_EMAIL'] as const;
  if(required.some(k=>!process.env[k]))return fail('The office must finish configuring PDF email delivery.',503);
  const admin=adminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
- const [{data:items,error:scopeError},{data:checks,error:checksError},{data:extras,error:extraError}]=await Promise.all([
+ const [{data:items,error:scopeError},{data:checks,error:checksError},{data:extras,error:extraError},{data:returnItems,error:returnError}]=await Promise.all([
   supabase.from('job_scope_items').select('id,builder_line_number,description,quantity,unit,unit_price').eq('job_id',id).order('sort_order'),
   supabase.from('job_completion_checks').select('scope_item_id').eq('job_id',id),
-  supabase.from('job_additional_work').select('description,quantity,unit,estimated_unit_price').eq('job_id',id).is('vpo_submission_id',null)
+  supabase.from('job_additional_work').select('description,quantity,unit,estimated_unit_price').eq('job_id',id).is('vpo_submission_id',null),
+  supabase.from('job_return_items').select('scope_item_id,reason,notes').eq('job_id',id)
  ]);
- if(scopeError||checksError||extraError||!items?.length)return fail('Could not load the builder checklist.',500);
+ if(scopeError||checksError||extraError||returnError||!items?.length)return fail('Could not load the builder checklist.',500);
  const checked=new Set((checks||[]).map(x=>x.scope_item_id));
+ const reasonLabels:Record<string,string>={materials_missing:'Materials missing',area_not_ready:'Work area not ready',other:'Other'};
+ const pending=items.filter(i=>!checked.has(i.id));
+ const reasons=new Map((returnItems||[]).map(item=>[item.scope_item_id,item]));
+ const returnSummary=pending.map(item=>{
+  const r=reasons.get(item.id);
+  return 'Line '+item.builder_line_number+': '+item.description.slice(0,75)+' — '+(r?(reasonLabels[r.reason]||r.reason)+(r.notes?' ('+r.notes+')':''):'Reason not provided');
+ }).join('\n');
  const lines=[...items.map(item=>({lineNumber:item.builder_line_number,description:item.description,quantity:Number(item.quantity),unit:item.unit,unitPrice:Number(item.unit_price),completed:checked.has(item.id),additional:false})),
   ...(extras||[]).map(item=>({lineNumber:'',description:item.description,quantity:Number(item.quantity),unit:item.unit,unitPrice:Number(item.estimated_unit_price)||0,completed:false,additional:true}))];
  const payload:SubmissionPayload={
   type:'po',project:job.subdivision,address:job.project_address,lot:job.lot,superintendent:job.superintendent,superPhone:job.superintendent_phone,
-  notes:'Crew-verified builder scope. Unchecked items are not marked complete. Additional work requires separate authorization.',
+  notes:'Crew-verified builder scope. Unchecked items are not marked complete. Additional work requires separate authorization.'+(pending.length?'\nUnfinished work / return visit:\n'+returnSummary:''),
   lines,builderPoNumber:job.builder_po_number,builderName:job.builder_name,builderOrderDate:job.builder_order_date,
   modelElevation:job.model_elevation,purchasingAgent:job.purchasing_agent,terms:job.terms,
   builderAuthorizedTotal:Number(job.authorized_total),sourcePath:job.original_pdf_path
@@ -60,7 +68,7 @@ export async function POST(_request:Request,{params}:{params:Promise<{id:string}
    body:JSON.stringify({
     from:process.env.FORMS_FROM_EMAIL,to:[process.env.FORMS_TO_EMAIL],
     subject:`Completed Cedar Lake PO #${job.builder_po_number} | ${job.subdivision} Lot ${job.lot}`,
-    text:`Employee: ${profile.full_name||user.email}\nSubdivision: ${job.subdivision}\nLot: ${job.lot}\nBuilder PO: ${job.builder_po_number}\nCompleted builder items: ${count} / ${items.length}\nAdditional work: ${extras?.length||0} item(s) (not builder-authorized).\nSubmission: ${submissionId}`,
+    text:`Employee: ${profile.full_name||user.email}\nSubdivision: ${job.subdivision}\nLot: ${job.lot}\nBuilder PO: ${job.builder_po_number}\nCompleted builder items: ${count} / ${items.length}\nUnfinished work / return visit:\n${returnSummary||'None'}\nAdditional work: ${extras?.length||0} item(s) (not builder-authorized).\nSubmission: ${submissionId}`,
     attachments:[{filename,content:Buffer.from(bytes).toString('base64')}]
    })
   });
