@@ -15,7 +15,7 @@ export default async function JobDetails({params}:{params:Promise<{id:string}>})
  ]);
  return <main><Link href="/jobs">← Jobs</Link><div className="brand" style={{marginTop:20}}>CEDAR LAKE CARPENTRY</div>
  <h1>{job.subdivision} — Lot {job.lot}</h1><p>Builder PO #{job.builder_po_number} · {job.model_elevation}</p>
- <p>{job.project_address}</p><p><Link href={'/api/jobs/'+id+'/original'}>Download original builder PO</Link></p><JobChecklist jobId={id} lines={lines||[]} checked={(checks||[]).map(c=>c.scope_item_id)} additional={extras||[]} returnItems={returnItems||[]}/>
+ <p>{job.project_address}</p><p><Link href={'/api/jobs/'+id+'/original'}>Download original builder PO</Link>{profile.role==='admin'&&<> · <a href={'/api/admin/jobs/'+id+'/clc-po'}>Download Cedar Lake PO</a></>}</p><JobChecklist jobId={id} lines={lines||[]} checked={(checks||[]).map(c=>c.scope_item_id)} additional={extras||[]} returnItems={returnItems||[]}/>
  <p className="muted">Builder-authorized amount: ${Number(job.authorized_total).toFixed(2)}. Crew-added work is tracked separately.</p>
  <Link href={'/forms/vpo?job='+encodeURIComponent(id)}>+ New VPO for this lot</Link>
  </main>;
