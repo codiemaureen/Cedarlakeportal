@@ -1,10 +1,12 @@
 'use client';
 import {useRef,useState} from 'react';
+import Link from 'next/link';
 type Line={id:string;builder_line_number:string;description:string;quantity:number;unit:string;unit_price:number;amount:number};
 type Additional={id:string;description:string;quantity:number;unit:string;estimated_unit_price:number|null};
 type ReturnItem={scope_item_id:string;reason:string;notes:string};
+type ExtraDraft={key:number;description:string;quantity:string;unit:string;unitPrice:string;saving:boolean;error:string};
 const reasonLabels:Record<string,string>={materials_missing:'Materials not on site',area_not_ready:'Work area not ready',shoe_hardware:'Shoe & Hardware',other:'Other reason'};
-export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId:string;lines:Line[];checked:string[];additional:Additional[];returnItems:ReturnItem[]}){
+export function JobChecklist({jobId,subdivision,lot,lines,checked,additional,returnItems}:{jobId:string;subdivision:string;lot:string;lines:Line[];checked:string[];additional:Additional[];returnItems:ReturnItem[]}){
  const [done,setDone]=useState(checked),[error,setError]=useState('');
  const [savingIds,setSavingIds]=useState<string[]>([]);
  // Keep requested and confirmed states separate so fast repeated taps never reverse the final result.
@@ -21,7 +23,9 @@ export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId
  const [reasonMessage,setReasonMessage]=useState('');
  const [bulkError,setBulkError]=useState('');
  const [submitting,setSubmitting]=useState(false),[submitted,setSubmitted]=useState<{id:string;emailed:boolean;emailError?:string}|null>(null);
- const [extras,setExtras]=useState(additional),[description,setDescription]=useState(''),[adding,setAdding]=useState(false);
+ const [extras,setExtras]=useState(additional);
+ const [drafts,setDrafts]=useState<ExtraDraft[]>([]);
+ const draftCounter=useRef(0);
  function syncSaving(){
   setSavingIds(Array.from(inFlightRef.current));
  }
@@ -121,14 +125,31 @@ export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId
   }catch(e){setReasonMessage(e instanceof Error?e.message:'Save failed.');}
   finally{setReasonSaving(null);}
  }
- async function addExtra(){
-  if(!description.trim())return;setAdding(true);setError('');
-  try{const r=await fetch('/api/jobs/'+jobId+'/additional',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({description:description.trim()})});
-   const json=await r.json();if(!r.ok)throw new Error(json.error||'Could not add work.');
-   setExtras(old=>[...old,json.item]);setDescription('');
-  }catch(e){setError(e instanceof Error?e.message:'Save failed.');}finally{setAdding(false);}
+ function addDraft(){
+  setDrafts(old=>[...old,{key:++draftCounter.current,description:'',quantity:'1',unit:'LS',unitPrice:'',saving:false,error:''}]);
+ }
+ function changeDraft(key:number,field:'description'|'quantity'|'unit'|'unitPrice',value:string){
+  setDrafts(old=>old.map(row=>row.key===key?{...row,[field]:value,error:''}:row));
+ }
+ async function saveDraft(key:number){
+  const draft=drafts.find(row=>row.key===key);
+  if(!draft||draft.saving)return;
+  if(!draft.description.trim()||!Number.isFinite(Number(draft.quantity))||Number(draft.quantity)<=0||!draft.unit.trim()||draft.unit.length>15||draft.unitPrice.trim()!==''&&(!Number.isFinite(Number(draft.unitPrice))||Number(draft.unitPrice)<0)){
+   setDrafts(old=>old.map(row=>row.key===key?{...row,error:'Enter a description and a valid quantity. Price can be left blank if unknown.'}:row));return;
+  }
+  setDrafts(old=>old.map(row=>row.key===key?{...row,saving:true,error:''}:row));
+  try{
+   const r=await fetch('/api/jobs/'+jobId+'/additional',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({description:draft.description.trim(),quantity:Number(draft.quantity),unit:draft.unit.trim(),unitPrice:draft.unitPrice.trim()===''?null:Number(draft.unitPrice)})});
+   const json=await r.json();if(!r.ok)throw new Error(json.error||'Could not save additional work.');
+   setExtras(old=>[...old,json.item]);
+   setDrafts(old=>old.filter(row=>row.key!==key));
+  }catch(e){
+   setDrafts(old=>old.map(row=>row.key===key?{...row,saving:false,error:e instanceof Error?e.message:'Save failed.'}:row));
+  }
  }
  async function submitChecklist(){
+  if(drafts.length){setError('Save or remove any new missing-work lines before submitting.');return;}
   if(bulkSaving||reasonSaving||Object.values(returns).some(x=>!x.saved)){setError('Save unfinished-work reasons before submitting.');return;}
   if(inFlightRef.current.size||unsavedIds.length||savingIds.length){setError('Finish saving all checkmarks before submitting.');return;}
   setSubmitting(true);setError('');
@@ -139,11 +160,19 @@ export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId
   }catch(e){setError(e instanceof Error?e.message:'Submission failed.');}
   finally{setSubmitting(false);}
  }
+ if(submitted)return <section className="panel submission-success" role="status">
+  <div className="submission-success-icon" aria-hidden="true">✓</div>
+  <h1>{submitted.emailed?'Form submitted successfully!':'Checklist received — office email needs attention'}</h1>
+  <p>{submitted.emailed?'Your completed Cedar Lake PO has been submitted and emailed to the office.':'Your submission was recorded, but the office email could not be confirmed. Please notify the office.'}</p>
+  <div className="submission-job"><strong>{subdivision}</strong><span>Lot / Unit: {lot||'Not provided'}</span></div>
+  {submitted.emailError&&<p className="alert">{submitted.emailError}</p>}
+  <h2>Need to add a VPO for this lot?</h2>
+  <p>Subdivision, lot, address, and superintendent details will already be filled in.</p>
+  <Link className="action-link" href={'/forms/vpo?job='+encodeURIComponent(jobId)}>+ Add VPO for Lot {lot||'this job'}</Link>
+  <div className="actions"><Link href="/jobs">Back to My Jobs</Link><Link href="/submissions">View Submission History</Link></div>
+ </section>;
  return <div className="panel"><div className="topline"><h2>Builder Scope Checklist</h2><strong>{done.length} / {lines.length}</strong></div>
- <div className="actions">
-  <button type="button" className="secondary" disabled={bulkSaving||submitting||done.length===lines.length} onClick={()=>void markAll()}>{bulkSaving?'Saving all…':'✓ Mark All Complete'}</button>
-  <span className="muted">Review first. Leave unfinished items unchecked and record the reason.</span>
- </div>
+
  {bulkError&&<p role="alert" className="alert">{bulkError}</p>}
  <p className="muted">Tap each completed item. Checkmarks respond instantly and save in the background.</p>
  {savingIds.length>0&&<p className="muted" role="status">Saving {savingIds.length} checkmark{savingIds.length===1?'':'s'}…</p>}
@@ -167,11 +196,27 @@ export function JobChecklist({jobId,lines,checked,additional,returnItems}:{jobId
    </>}
   </details>}
   </div>)}</div>
+ <div className="actions checklist-footer">
+  <button type="button" className="secondary" disabled={bulkSaving||submitting||done.length===lines.length||reasonSaving!==null} onClick={()=>void markAll()}>{bulkSaving?'Saving all…':'✓ Mark All Complete'}</button>
+  <span className="muted">Read through the scope first, then mark all complete or leave unfinished items unchecked.</span>
+ </div>
  {reasonMessage&&<p role="status" className="muted">{reasonMessage}</p>}
- <h2>Work missing from the builder PO</h2><p className="muted">Add extra work here, then create a VPO for the same lot if needed.</p>
- {extras.map(x=><div key={x.id} className="line-editor">{x.description}</div>)}
- <label htmlFor="extra-desc">Description of missing work</label><textarea id="extra-desc" rows={2} maxLength={1000} value={description} onChange={e=>setDescription(e.target.value)} placeholder="e.g. Notch 3 stair stringers"/>
- <button className="secondary" disabled={adding||!description.trim()} type="button" onClick={()=>void addExtra()}>{adding?'Adding…':'+ Add missing work'}</button>
- {submitted?<div role="status" className="line-editor"><strong>{submitted.emailed?'Completed PO submitted and emailed.':'Completed PO saved. Office email needs attention.'}</strong><p>Submission reference: {submitted.id}</p>{submitted.emailError&&<p className="alert">{submitted.emailError}</p>}</div>:<div><h2>End-of-day submission</h2><p className="muted">Review any unchecked items and missing work. Submit to create the completed PO PDF and notify the office.</p><button type="button" disabled={submitting||bulkSaving||reasonSaving!==null||savingIds.length>0||unsavedIds.length>0||Object.values(returns).some(x=>!x.saved)} className="full" onClick={()=>void submitChecklist()}>{submitting?'Submitting…':`Submit checklist (${done.length}/${lines.length} done)`}</button></div>}
+ <h2>Work missing from the builder PO</h2>
+ <p className="muted">Tap Add Missing Work to open a new fillable line. Save each new item so it can appear on a VPO for this lot.</p>
+ {extras.map(x=><div key={x.id} className="line-editor"><strong>{x.description}</strong><p className="muted">{x.quantity} {x.unit} · {x.estimated_unit_price===null?'Price to be determined':'$'+Number(x.estimated_unit_price).toFixed(2)+' per '+x.unit}</p></div>)}
+ {drafts.map((draft,index)=><section className="line-editor" key={draft.key}>
+  <div className="topline"><strong>New missing work #{index+1}</strong><button type="button" className="text-button" disabled={draft.saving} onClick={()=>setDrafts(old=>old.filter(row=>row.key!==draft.key))}>Remove</button></div>
+  <label htmlFor={'extra-desc-'+draft.key}>Description *</label>
+  <textarea id={'extra-desc-'+draft.key} rows={2} maxLength={1000} value={draft.description} onChange={e=>changeDraft(draft.key,'description',e.target.value)} placeholder="e.g. Notch 3 stringers"/>
+  <div className="three-col">
+   <div><label htmlFor={'extra-qty-'+draft.key}>Qty *</label><input id={'extra-qty-'+draft.key} type="number" min="0.01" step="0.01" value={draft.quantity} onChange={e=>changeDraft(draft.key,'quantity',e.target.value)}/></div>
+   <div><label htmlFor={'extra-unit-'+draft.key}>Unit</label><input id={'extra-unit-'+draft.key} maxLength={15} value={draft.unit} onChange={e=>changeDraft(draft.key,'unit',e.target.value)}/></div>
+   <div><label htmlFor={'extra-price-'+draft.key}>Price (optional)</label><input id={'extra-price-'+draft.key} type="number" min="0" step="0.01" value={draft.unitPrice} onChange={e=>changeDraft(draft.key,'unitPrice',e.target.value)} placeholder="Unknown"/></div>
+  </div>
+  {draft.error&&<p role="alert" className="alert">{draft.error}</p>}
+  <button type="button" className="secondary" disabled={draft.saving} onClick={()=>void saveDraft(draft.key)}>{draft.saving?'Saving…':'Save missing work'}</button>
+ </section>)}
+ <button type="button" className="secondary" onClick={addDraft}>+ Add Missing Work</button>
+ <div><h2>End-of-day submission</h2><p className="muted">Review unfinished work and missing work, then submit the completed Cedar Lake PO to the office.</p><button type="button" disabled={submitting||bulkSaving||reasonSaving!==null||savingIds.length>0||unsavedIds.length>0||drafts.length>0||Object.values(returns).some(x=>!x.saved)} className="full" onClick={()=>void submitChecklist()}>{submitting?'Submitting…':`Submit checklist (${done.length}/${lines.length} done)`}</button></div>
  </div>;
 }
