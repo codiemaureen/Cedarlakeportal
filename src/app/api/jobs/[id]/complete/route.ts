@@ -92,6 +92,7 @@ export async function POST(_request:Request,{params}:{params:Promise<{id:string}
  }catch(e){
   console.error('End-of-day PO failure:',e instanceof Error?e.message:e);
   await admin.from('submissions').update({email_status:'failed'}).eq('id',submissionId);
-  return NextResponse.json({id:submissionId,emailed:false,emailError:pdfSaved?'The PDF was saved, but email delivery failed. Please contact the office.':'PDF generation failed. Please contact the office.'});
+  if(!pdfSaved)return NextResponse.json({error:'The completed PO PDF could not be created. The office should check this submission before trying again.',id:submissionId},{status:500});
+  return NextResponse.json({id:submissionId,emailed:false,emailError:'The PDF was saved, but email delivery failed. Please contact the office.'});
  }
 }
