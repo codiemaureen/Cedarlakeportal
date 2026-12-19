@@ -17,3 +17,10 @@
 .import-item details label{margin-top:12px}
 .import-totals{border-top:1px solid #dce7e0;margin-top:18px;padding-top:10px}
 @media(max-width:600px){.import-item{padding:12px}.import-item details{margin-left:0}}
+
+/* Mobile-friendly return visit notes; keep the checklist tap target responsive. */
+.unfinished-editor{margin:10px 0 2px 36px;padding:10px 12px;background:#faf8f2;border-left:3px solid #d2b982;border-radius:8px}
+.unfinished-editor select{display:block;width:100%;padding:12px;border:1px solid #b9c9bf;border-radius:9px;margin:6px 0 12px;font:inherit;background:white}
+.unfinished-editor textarea{margin-bottom:10px}
+.unfinished-editor button{min-height:42px}
+@media(max-width:600px){.unfinished-editor{margin-left:0}}
