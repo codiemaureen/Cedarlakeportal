@@ -33,3 +33,19 @@
 .return-count{flex:none;text-align:center;color:#704f27;font-size:30px;font-weight:800;line-height:1.1}
 .return-count small{display:block;font-size:11px;font-weight:600;white-space:nowrap}
 @media(max-width:600px){.return-count{font-size:24px}.return-count small{font-size:10px}}
+
+/* Fast crew handoff: bulk action at end, immediate job-aware confirmation. */
+.checklist-footer{padding:14px 0 8px;border-top:1px solid #dce7e0}
+.checklist-footer button{min-height:48px}
+.submission-success{text-align:center;max-width:680px;margin:30px auto}
+.submission-success h1{font-size:clamp(26px,5vw,36px)}
+.submission-success-icon{display:flex;align-items:center;justify-content:center;width:66px;height:66px;margin:4px auto 18px;background:#e5f3eb;border-radius:50%;font-size:35px;font-weight:bold;color:#225f4c}
+.submission-job{padding:14px;margin:20px 0;border:1px solid #dce7e0;border-radius:12px;display:flex;gap:5px;flex-direction:column}
+.submission-job span{font-weight:700}
+.action-link{display:block;padding:16px 20px;background:#225f4c;color:white;text-align:center;text-decoration:none;font-weight:700;border-radius:10px;min-height:54px}
+.action-link:hover{background:#174635}
+.submission-success .actions{justify-content:center}
+.job-context{background:#eff5f1;border-left:4px solid #225f4c;padding:13px 16px;border-radius:8px;margin-bottom:18px}
+.job-context p{margin:5px 0 0}
+input[readonly],textarea[readonly]{background:#f4f7f5;color:#364e43}
+@media(max-width:600px){.checklist-footer button{width:100%}.submission-success .actions{flex-direction:column}.submission-success .actions a{padding:6px}}
