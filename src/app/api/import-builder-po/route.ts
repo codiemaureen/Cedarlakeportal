@@ -13,6 +13,8 @@ export async function POST(request:Request){
  if(!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL)
   return NextResponse.json({error:'Office setup is incomplete. Contact your administrator.'},{status:503});
  let form:FormData;try{form=await request.formData();}catch{return NextResponse.json({error:'Invalid upload.'},{status:400});}
+ const selectedBuilder=form.get('builder');
+ if(selectedBuilder!=='Robertson Brothers')return NextResponse.json({error:'No import template available for this builder. Select Robertson Brothers for Robertson-issued POs.'},{status:422});
  const file=form.get('file');
  if(!(file instanceof File)||file.size===0||file.size>8*1024*1024||!file.name.toLowerCase().endsWith('.pdf'))
   return NextResponse.json({error:'Select a PDF smaller than 8 MB.'},{status:400});
@@ -26,11 +28,13 @@ export async function POST(request:Request){
    if(pdf.numPages>15) return NextResponse.json({error:'PO is too long (15-page limit).'},{status:400});
    const {items}=await extractTextItems(pdf);
    parsed=parseRobertsonPo(items.map(page=>page.map(({str,x,y,width,height})=>({str,x,y,width,height}))));
+   // The company at the top of this PO can be a legal issuing entity (e.g., Clawson Schalm LLC).
+   // It is not necessarily the builder. Use the verified admin-selected adapter identity.
+   parsed.builder=selectedBuilder;
   }finally{await pdf.loadingTask.destroy();}
   if(parsed.lines.length===0||parsed.lines.length>100||!parsed.builderPoNumber)
    return NextResponse.json({error:'Could not read this builder PO. Use a text-based Robertson Brothers PO or enter the form manually.'},{status:422});
-  if(!/Clawson Schalm|Robertson|RBC/i.test(parsed.builder+' '+file.name))
-   parsed.warnings.push('Builder format not recognized. Review all imported fields carefully.');
+
   const admin=adminClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
   const sourcePath=`source/${user.id}/${crypto.randomUUID()}.pdf`;
   const {error:uploadError}=await admin.storage.from('forms').upload(sourcePath,bytes,{contentType:'application/pdf',upsert:false});
