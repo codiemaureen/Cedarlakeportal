@@ -14,15 +14,18 @@ export default async function ReturnVisits(){
  if(error)return <main><p className="alert">Unable to load jobs.</p></main>;
  const ids=(jobs||[]).map(j=>j.id);
  if(!ids.length)return <main><Link href="/admin">← Admin</Link><h1>Return Visits</h1><p>No jobs have been imported yet.</p></main>;
- const [{data:items},{data:checks},{data:blockers}]=await Promise.all([
+ const [{data:items},{data:checks},{data:blockers},{data:submitted}]=await Promise.all([
   admin.from('job_scope_items').select('id,job_id,builder_line_number,description').in('job_id',ids),
   admin.from('job_completion_checks').select('scope_item_id').in('job_id',ids),
-  admin.from('job_return_items').select('scope_item_id,reason,notes').in('job_id',ids)
+  admin.from('job_return_items').select('scope_item_id,reason,notes').in('job_id',ids),
+  admin.from('submissions').select('job_id').in('job_id',ids).eq('form_type','po')
  ]);
  const finished=new Set((checks||[]).map(c=>c.scope_item_id));
  const blocked=new Map((blockers||[]).map(x=>[x.scope_item_id,x]));
  const remaining=(items||[]).filter(x=>!finished.has(x.id));
- const groups=(jobs||[]).map(j=>({job:j,items:remaining.filter(x=>x.job_id===j.id)})).filter(x=>x.items.length);
+ const reportedJobs=new Set((submitted||[]).map(s=>s.job_id));
+ const flaggedItems=new Set((blockers||[]).map(b=>b.scope_item_id));
+ const groups=(jobs||[]).map(j=>({job:j,items:remaining.filter(x=>x.job_id===j.id)})).filter(x=>x.items.length&&(reportedJobs.has(x.job.id)||x.items.some(item=>flaggedItems.has(item.id))));
  return <main><Link href="/admin">← Admin Dashboard</Link><h1>Return Visits</h1>
  <p>Incomplete builder PO work, organized by subdivision and lot. Use these notes when planning another visit in Google Calendar.</p>
  <div className="history">{groups.map(({job,items:pending})=><div className="card" key={job.id}>
