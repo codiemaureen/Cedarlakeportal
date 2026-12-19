@@ -87,3 +87,18 @@ Known limitations: no offline checklist cache, automatic VPO approval or pricing
 
 ### Builder-specific imports
 Choose the builder **before** uploading a PO. The selection determines the import adapter and the saved builder name. Robertson Brothers is currently supported (including documents issued by Clawson Schalm, LLC). Pulte Homes, Toll Brothers, and custom builders can be selected for identification, but their import control remains disabled until their PO layouts have been mapped using samples. The legal issuer in the PDF is not used as the builder name.
+
+
+## Administrator: download a Cedar Lake PO from an imported builder PO
+
+1. Open **Office · Job Management** (`/admin`).
+2. Under **Cedar Lake PO Template**, upload the supplied blank `CLC Purchase Order(2).pdf` once. The server checks that it contains the expected fillable fields and stores it in the **private** `forms` bucket at `templates/clc-purchase-order.pdf`. Do not commit client documents or proprietary PDFs to GitHub.
+3. Each published builder job now offers **Download CLC PO**. The download is accessible to active administrators only and fills the uploaded CLC template with the builder PO number, subdivision, lot, two-line address, model/elevation, order date, superintendent, purchasing agent, terms, original builder line number, scope, qty, unit, price, amount and authorized total.
+4. The office download leaves checkmarks and completion date blank: it represents the original work order, not a submitted completion report. Interactive form-edit buttons are removed and fields are flattened for a clean printable version.
+5. If the original PO has more than **27 line items**, the endpoint fails visibly rather than silently omitting contract scope. An extended multi-page template is a follow-up.
+
+The template PDF is not embedded in the repo; the administrator must upload it to Supabase Storage via the new interface. Uploaded template remains private and is reused on each download.
+
+### Future contracted rates
+
+`supabase/phase7_contract_rate_cards.sql` creates private, admin-visible contract records and price line items by builder and subdivision. This is **data structure only**; no contract upload/extraction, price comparison, source-to-contract scope mapping, VPO auto-pricing or approval rules have been implemented yet. A future workflow should verify contract versions and effective dates, match imported builder PO scope codes and units to the active contract, flag missing rates and variances with tolerances, and prefill VPO unit costs from confirmed contract rates. Never silently override builder-authorized totals.
